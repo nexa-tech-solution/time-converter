@@ -1,0 +1,22 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="84" y1="68" x2="430" y2="446" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#16A394" />
+      <stop offset="1" stop-color="#0F766E" />
+    </linearGradient>
+    <linearGradient id="ring" x1="176" y1="116" x2="372" y2="328" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E8F8F6" />
+      <stop offset="1" stop-color="#D1F2EE" />
+    </linearGradient>
+  </defs>
+
+  <rect x="32" y="32" width="448" height="448" rx="128" fill="url(#bg)" />
+  <circle cx="256" cy="256" r="148" stroke="url(#ring)" stroke-width="26" />
+  <path d="M256 122V390" stroke="#E8F8F6" stroke-width="18" stroke-linecap="round" />
+  <path d="M124 256H388" stroke="#E8F8F6" stroke-width="18" stroke-linecap="round" />
+  <ellipse cx="256" cy="256" rx="62" ry="148" stroke="#E8F8F6" stroke-width="12" />
+  <ellipse cx="256" cy="256" rx="148" ry="62" stroke="#E8F8F6" stroke-width="12" />
+
+  <circle cx="364" cy="364" r="90" fill="#0E334B" stroke="#E8F8F6" stroke-width="14" />
+  <path d="M364 322V364L394 384" stroke="#E8F8F6" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

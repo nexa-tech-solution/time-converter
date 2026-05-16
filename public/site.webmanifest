@@ -1,0 +1,17 @@
+{
+  "name": "Time Converter",
+  "short_name": "Time Converter",
+  "description": "Realtime timezone converter for global teams.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#EAF7F5",
+  "theme_color": "#0F766E",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
