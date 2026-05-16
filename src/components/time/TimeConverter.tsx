@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type PointerEventHandler } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEventHandler,
+  type TouchEventHandler,
+} from "react";
 import { createPortal } from "react-dom";
 import { CalendarClock, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,7 +22,9 @@ import { TimezoneCombobox } from "./TimezoneCombobox";
 
 type DragState = {
   id: string;
-  pointerId: number;
+  interaction: "pointer" | "touch";
+  pointerId?: number;
+  touchId?: number;
   pointerX: number;
   pointerY: number;
   offsetX: number;
@@ -60,12 +69,25 @@ export function TimeConverter({ locale, t }: TimeConverterProps) {
   const targetTzsRef = useRef(targetTzs);
   const [dragState, setDragState] = useState<DragState | null>(null);
 
-  const startRowDrag = useCallback<PointerEventHandler<HTMLButtonElement>>(
-    (event) => {
-      const id = event.currentTarget.dataset.dragHandleId;
-      if (!id) return;
-
-      const row = event.currentTarget.closest<HTMLElement>("[data-country-row-id]");
+  const beginRowDrag = useCallback(
+    ({
+      id,
+      handle,
+      clientX,
+      clientY,
+      interaction,
+      pointerId,
+      touchId,
+    }: {
+      id: string;
+      handle: HTMLButtonElement;
+      clientX: number;
+      clientY: number;
+      interaction: "pointer" | "touch";
+      pointerId?: number;
+      touchId?: number;
+    }) => {
+      const row = handle.closest<HTMLElement>("[data-country-row-id]");
       if (!row) return;
 
       const rowRect = row.getBoundingClientRect();
@@ -75,17 +97,16 @@ export function TimeConverter({ locale, t }: TimeConverterProps) {
       const startIndex = targetTzs.indexOf(id);
       if (startIndex < 0) return;
 
-      event.preventDefault();
-      dragHandleRef.current = event.currentTarget;
-      event.currentTarget.setPointerCapture?.(event.pointerId);
-
+      dragHandleRef.current = handle;
       setDragState({
         id,
-        pointerId: event.pointerId,
-        pointerX: event.clientX,
-        pointerY: event.clientY,
-        offsetX: event.clientX - rowRect.left,
-        offsetY: event.clientY - rowRect.top,
+        interaction,
+        pointerId,
+        touchId,
+        pointerX: clientX,
+        pointerY: clientY,
+        offsetX: clientX - rowRect.left,
+        offsetY: clientY - rowRect.top,
         width: rowRect.width,
         height: rowRect.height,
         rowStride,
@@ -94,6 +115,49 @@ export function TimeConverter({ locale, t }: TimeConverterProps) {
       });
     },
     [targetTzs],
+  );
+
+  const startRowDrag = useCallback<PointerEventHandler<HTMLButtonElement>>(
+    (event) => {
+      if (event.pointerType === "touch") return;
+      if (event.button !== 0) return;
+
+      const id = event.currentTarget.dataset.dragHandleId;
+      if (!id) return;
+
+      event.preventDefault();
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      beginRowDrag({
+        id,
+        handle: event.currentTarget,
+        clientX: event.clientX,
+        clientY: event.clientY,
+        interaction: "pointer",
+        pointerId: event.pointerId,
+      });
+    },
+    [beginRowDrag],
+  );
+
+  const startRowTouchDrag = useCallback<TouchEventHandler<HTMLButtonElement>>(
+    (event) => {
+      const id = event.currentTarget.dataset.dragHandleId;
+      if (!id) return;
+
+      const touch = Array.from(event.changedTouches)[0];
+      if (!touch) return;
+
+      event.preventDefault();
+      beginRowDrag({
+        id,
+        handle: event.currentTarget,
+        clientX: touch.clientX,
+        clientY: touch.clientY,
+        interaction: "touch",
+        touchId: touch.identifier,
+      });
+    },
+    [beginRowDrag],
   );
 
   const getNextDragIndex = useCallback((pointerPageY: number, draggedId: string) => {
@@ -109,9 +173,9 @@ export function TimeConverter({ locale, t }: TimeConverterProps) {
   }, []);
 
   const moveRowDrag = useCallback(
-    (pointerId: number, pointerClientX: number, pointerClientY: number) => {
+    (pointerClientX: number, pointerClientY: number) => {
       const currentDrag = dragStateRef.current;
-      if (!currentDrag || pointerId !== currentDrag.pointerId) return;
+      if (!currentDrag) return;
 
       const viewportEdge = 72;
       if (pointerClientY < viewportEdge) {
@@ -137,18 +201,17 @@ export function TimeConverter({ locale, t }: TimeConverterProps) {
     [getNextDragIndex],
   );
 
-  const endRowDrag = useCallback(
-    (pointerId: number) => {
-      const currentDrag = dragStateRef.current;
-      if (!currentDrag || pointerId !== currentDrag.pointerId) return;
+  const endRowDrag = useCallback(() => {
+    const currentDrag = dragStateRef.current;
+    if (!currentDrag) return;
 
-      dragHandleRef.current?.releasePointerCapture?.(pointerId);
-      dragHandleRef.current = null;
-      setTargetTzs(moveItem(targetTzsRef.current, currentDrag.id, currentDrag.nextIndex));
-      setDragState(null);
-    },
-    [setTargetTzs],
-  );
+    if (currentDrag.interaction === "pointer" && typeof currentDrag.pointerId === "number") {
+      dragHandleRef.current?.releasePointerCapture?.(currentDrag.pointerId);
+    }
+    dragHandleRef.current = null;
+    setTargetTzs(moveItem(targetTzsRef.current, currentDrag.id, currentDrag.nextIndex));
+    setDragState(null);
+  }, [setTargetTzs]);
 
   useEffect(() => {
     dragStateRef.current = dragState;
@@ -161,7 +224,7 @@ export function TimeConverter({ locale, t }: TimeConverterProps) {
   useEffect(
     () => () => {
       const currentDrag = dragStateRef.current;
-      if (currentDrag) {
+      if (currentDrag?.interaction === "pointer" && typeof currentDrag.pointerId === "number") {
         dragHandleRef.current?.releasePointerCapture?.(currentDrag.pointerId);
       }
       dragHandleRef.current = null;
@@ -172,26 +235,58 @@ export function TimeConverter({ locale, t }: TimeConverterProps) {
   useEffect(() => {
     if (!dragState) return;
 
-    const handlePointerMove = (event: PointerEvent) => {
-      if (event.pointerId !== dragState.pointerId) return;
-      event.preventDefault();
-      moveRowDrag(event.pointerId, event.clientX, event.clientY);
-    };
+    if (dragState.interaction === "pointer" && typeof dragState.pointerId === "number") {
+      const handlePointerMove = (event: PointerEvent) => {
+        if (event.pointerId !== dragState.pointerId) return;
+        event.preventDefault();
+        moveRowDrag(event.clientX, event.clientY);
+      };
 
-    const handlePointerEnd = (event: PointerEvent) => {
-      if (event.pointerId !== dragState.pointerId) return;
-      endRowDrag(event.pointerId);
-    };
+      const handlePointerEnd = (event: PointerEvent) => {
+        if (event.pointerId !== dragState.pointerId) return;
+        endRowDrag();
+      };
 
-    window.addEventListener("pointermove", handlePointerMove, { passive: false });
-    window.addEventListener("pointerup", handlePointerEnd);
-    window.addEventListener("pointercancel", handlePointerEnd);
+      window.addEventListener("pointermove", handlePointerMove, { passive: false });
+      window.addEventListener("pointerup", handlePointerEnd);
+      window.addEventListener("pointercancel", handlePointerEnd);
 
-    return () => {
-      window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerup", handlePointerEnd);
-      window.removeEventListener("pointercancel", handlePointerEnd);
-    };
+      return () => {
+        window.removeEventListener("pointermove", handlePointerMove);
+        window.removeEventListener("pointerup", handlePointerEnd);
+        window.removeEventListener("pointercancel", handlePointerEnd);
+      };
+    }
+
+    if (dragState.interaction === "touch" && typeof dragState.touchId === "number") {
+      const readTouch = (touches: TouchList) =>
+        Array.from(touches).find((touch) => touch.identifier === dragState.touchId);
+
+      const handleTouchMove = (event: TouchEvent) => {
+        const touch = readTouch(event.touches);
+        if (!touch) return;
+        event.preventDefault();
+        moveRowDrag(touch.clientX, touch.clientY);
+      };
+
+      const handleTouchEnd = (event: TouchEvent) => {
+        const touch = readTouch(event.changedTouches);
+        if (!touch) return;
+        endRowDrag();
+      };
+
+      window.addEventListener("touchmove", handleTouchMove, { passive: false });
+      window.addEventListener("touchend", handleTouchEnd);
+      window.addEventListener("touchcancel", handleTouchEnd);
+
+      return () => {
+        window.removeEventListener("touchmove", handleTouchMove);
+        window.removeEventListener("touchend", handleTouchEnd);
+        window.removeEventListener("touchcancel", handleTouchEnd);
+      };
+    }
+
+    return undefined;
   }, [dragState, endRowDrag, moveRowDrag]);
 
   const getRowDragOffset = useCallback(
@@ -238,9 +333,9 @@ export function TimeConverter({ locale, t }: TimeConverterProps) {
   }, [setIsCustom]);
 
   return (
-    <section className="space-y-8 rounded-[2rem] border border-[#d8e5ef] bg-white/78 p-4 backdrop-blur-sm md:space-y-10 md:p-6 dark:border-[#2e4f66] dark:bg-[#0f2438]/70">
-      <div className="grid gap-8 xl:min-h-[520px] xl:grid-cols-[360px_minmax(0,1fr)_250px] xl:items-center">
-        <div className="order-2 space-y-4 xl:order-1">
+    <section className="mx-auto w-full space-y-8 overflow-x-hidden rounded-[2rem] border border-[#d8e5ef] bg-white/78 p-4 backdrop-blur-sm md:space-y-10 md:p-6 dark:border-[#2e4f66] dark:bg-[#0f2438]/70">
+      <div className="grid min-w-0 gap-8 xl:min-h-[520px] xl:grid-cols-[360px_minmax(0,1fr)_250px] xl:items-center">
+        <div className="order-2 w-full min-w-0 space-y-4 xl:order-1">
           <div className="space-y-1">
             <div className="flex items-start justify-between gap-3">
               <h1 className="min-w-0 flex-1 text-3xl font-medium tracking-tight text-[#10324a] dark:text-[#ecf9fd] md:text-2xl">
@@ -275,7 +370,7 @@ export function TimeConverter({ locale, t }: TimeConverterProps) {
 
           <div
             ref={listRef}
-            className="space-y-2 overflow-visible rounded-[18px] border border-[#d8e5ef] bg-[#fbfcff] p-2 dark:border-[#2e4f66] dark:bg-[#0a1b2b]"
+            className="w-full min-w-0 space-y-2 overflow-x-hidden rounded-[18px] border border-[#d8e5ef] bg-[#fbfcff] p-2 dark:border-[#2e4f66] dark:bg-[#0a1b2b]"
           >
             <CountryRow
               id={sourceTz}
@@ -298,6 +393,7 @@ export function TimeConverter({ locale, t }: TimeConverterProps) {
                 dragOffset={getRowDragOffset(id)}
                 onRemove={() => removeTargetTz(id)}
                 onDragPointerDown={startRowDrag}
+                onDragTouchStart={startRowTouchDrag}
               />
             ))}
           </div>
@@ -362,11 +458,11 @@ export function TimeConverter({ locale, t }: TimeConverterProps) {
             {t.timeConverter.baseTime(getOffsetString(sourceTz, now))}
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3 md:mt-10 xl:hidden">
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3 max-[420px]:grid max-[420px]:w-full max-[420px]:grid-cols-1 md:mt-10 xl:hidden">
             <Button
               variant="outline"
               className={cn(
-                "h-12 rounded-full border-[#d4e3ec] bg-white px-6 text-[#10324a] shadow-none transition hover:border-[#b3ddd6] hover:bg-[#f4fbfa] dark:border-[#355d76] dark:bg-[#14374d] dark:text-[#d8edf4] dark:hover:border-[#3e6883]",
+                "h-12 rounded-full border-[#d4e3ec] bg-white px-6 text-[#10324a] shadow-none transition hover:border-[#b3ddd6] hover:bg-[#f4fbfa] max-[420px]:w-full max-[420px]:justify-center dark:border-[#355d76] dark:bg-[#14374d] dark:text-[#d8edf4] dark:hover:border-[#3e6883]",
                 !isCustom &&
                   "border-[#bfe6df] bg-[#e8f7f5] text-[#0f766e] dark:border-[#3e6883] dark:bg-[#14374d] dark:text-[#5eead4]",
               )}
@@ -381,6 +477,7 @@ export function TimeConverter({ locale, t }: TimeConverterProps) {
               sourceTz={sourceTz}
               locale={locale}
               t={t.dateTimePicker}
+              buttonClassName="max-[420px]:w-full max-[420px]:justify-center"
               active={isCustom}
               onChange={(timestamp) => {
                 setIsCustom(true);

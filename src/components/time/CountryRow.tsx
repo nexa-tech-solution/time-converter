@@ -1,4 +1,4 @@
-import { type PointerEventHandler } from "react";
+import { type PointerEventHandler, type TouchEventHandler } from "react";
 import { GripVertical, Moon, Sun, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getIntlLocale, type Locale, type I18nMessages } from "@/lib/i18n";
@@ -21,6 +21,7 @@ export type CountryRowProps = {
   dragOffset?: number;
   onRemove?: () => void;
   onDragPointerDown?: PointerEventHandler<HTMLButtonElement>;
+  onDragTouchStart?: TouchEventHandler<HTMLButtonElement>;
 };
 
 function formatRowDate(date: Date, tz: string, locale: Locale): string {
@@ -55,6 +56,7 @@ export function CountryRow({
   dragOffset = 0,
   onRemove,
   onDragPointerDown,
+  onDragTouchStart,
 }: CountryRowProps) {
   const { timeFormat } = useTimeStore();
   const tz = findTimezone(id);
@@ -69,10 +71,7 @@ export function CountryRow({
       data-country-row-id={locked ? undefined : id}
       style={dragOffset ? { transform: `translateY(${dragOffset}px)` } : undefined}
       className={cn(
-        "group grid min-w-0 items-center gap-x-2 gap-y-1.5 rounded-2xl border border-transparent bg-white px-2.5 py-2.5 shadow-[0_1px_0_rgba(16,50,74,0.06)] transition-[border-color,box-shadow,background-color,opacity,transform] duration-150 dark:bg-[#0f2438] dark:shadow-none sm:gap-y-2 sm:px-3 sm:py-2.5 sm:flex sm:gap-3 sm:rounded-xl",
-        locked
-          ? "grid-cols-[minmax(0,1fr)_auto]"
-          : "grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[auto_minmax(0,1fr)_auto]",
+        "group mx-auto flex w-full max-w-full min-w-0 items-center gap-2 overflow-hidden rounded-2xl border border-transparent bg-white px-2.5 py-2.5 shadow-[0_1px_0_rgba(16,50,74,0.06)] transition-[border-color,box-shadow,background-color,opacity,transform] duration-150 max-[420px]:gap-1.5 max-[420px]:px-2 max-[360px]:gap-1 max-[360px]:px-1.5 dark:bg-[#0f2438] dark:shadow-none sm:gap-3 sm:px-3 sm:py-2.5 sm:rounded-xl",
         active && "border-[#bfe6df] bg-[#eef8f7] dark:border-[#3e6883] dark:bg-[#14374d]",
         placeholder && "opacity-20 shadow-none",
         dragging &&
@@ -82,71 +81,43 @@ export function CountryRow({
           "hover:border-[#bfe6df] hover:shadow-[0_10px_24px_rgba(16,50,74,0.08)] dark:hover:border-[#3e6883] dark:hover:bg-[#14374d] dark:hover:shadow-none",
       )}
     >
-      <button
-        type="button"
-        data-drag-handle-id={locked ? undefined : id}
-        onPointerDown={locked ? undefined : onDragPointerDown}
-        className={cn(
-          "hidden h-8 w-5 shrink-0 items-center justify-center self-center rounded-md text-[#9ab1c1] transition-colors touch-none select-none dark:text-[#7396aa] sm:flex sm:h-7",
-          !locked &&
-            "cursor-grab hover:bg-[#e8f7f5] hover:text-[#7e8bac] active:cursor-grabbing dark:hover:bg-[#14374d] dark:hover:text-[#9ec1d2]",
-          locked && "sm:opacity-0 sm:pointer-events-none",
-        )}
-        aria-label={t.dragCountry}
-      >
-        <GripVertical className="h-4 w-4" />
-      </button>
+      {!locked && (
+        <button
+          type="button"
+          data-drag-handle-id={id}
+          onPointerDown={onDragPointerDown}
+          onTouchStart={onDragTouchStart}
+          className="flex h-7 w-5 shrink-0 items-center justify-center self-center rounded-md text-[#9ab1c1] transition-colors touch-none select-none cursor-grab hover:bg-[#e8f7f5] hover:text-[#7e8bac] max-[420px]:h-6 max-[420px]:w-4 active:cursor-grabbing dark:text-[#7396aa] dark:hover:bg-[#14374d] dark:hover:text-[#9ec1d2]"
+          aria-label={t.dragCountry}
+        >
+          <GripVertical className="h-4 w-4" />
+        </button>
+      )}
 
-      <div className="flex min-w-0 items-center gap-2 sm:flex-1 sm:gap-3">
-        <span className="text-lg sm:text-xl">{tz.flag}</span>
+      <div className="flex min-w-0 flex-1 items-center gap-2 max-[360px]:gap-1.5 sm:gap-3">
+        <span className="text-lg max-[360px]:text-base sm:text-xl">{tz.flag}</span>
         <div className="min-w-0">
-          <div className="truncate text-sm font-medium text-[#10324a] dark:text-[#ecf9fd] sm:text-sm">
+          <div className="truncate text-sm font-medium text-[#10324a] max-[360px]:text-[0.92rem] dark:text-[#ecf9fd] sm:text-sm">
             {tz.city}
           </div>
-          <div className="truncate text-xs text-[#6f889c] dark:text-[#9ec1d2] sm:text-xs">
+          <div className="truncate text-xs text-[#6f889c] max-[360px]:text-[0.7rem] dark:text-[#9ec1d2] sm:text-xs">
             {tz.country}
           </div>
         </div>
       </div>
 
-      <div className="min-w-0 text-right">
-        <div className="max-w-[7.25rem] truncate whitespace-nowrap font-sans text-sm font-medium tabular-nums text-[#10324a] dark:text-[#d8edf4] max-[380px]:max-w-[6.35rem] sm:max-w-none sm:text-sm">
+      <div className="min-w-0 shrink-0 text-right max-[420px]:max-w-[5.9rem] max-[360px]:max-w-[4.9rem]">
+        <div className="max-w-[7.25rem] truncate whitespace-nowrap font-sans text-sm font-medium tabular-nums text-[#10324a] max-[420px]:max-w-[5.9rem] max-[420px]:text-[0.8rem] max-[360px]:max-w-[4.9rem] max-[360px]:text-[0.74rem] dark:text-[#d8edf4] max-[380px]:max-w-[5.4rem] sm:max-w-none sm:text-sm">
           {formatTime(date, id, timeFormat)}
         </div>
-        <div className="max-w-[7.25rem] truncate whitespace-nowrap text-[10px] font-medium text-[#7692a6] dark:text-[#8fb7ca] max-[380px]:max-w-[6.35rem] sm:max-w-none sm:text-[11px]">
+        <div className="max-w-[7.25rem] truncate whitespace-nowrap text-[10px] font-medium text-[#7692a6] max-[420px]:max-w-[5.9rem] max-[420px]:text-[9px] max-[360px]:max-w-[4.9rem] max-[360px]:text-[8px] dark:text-[#8fb7ca] max-[380px]:max-w-[5.4rem] sm:max-w-none sm:text-[11px]">
           {localDate} · {getOffsetString(id, date)}
         </div>
       </div>
 
-      <div className="col-start-3 flex items-center justify-end gap-1.5 sm:hidden">
-        <span
-          className={cn(
-            "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full",
-            isNight
-              ? "bg-[#eaf1f9] text-[#557287] dark:bg-[#17324a] dark:text-[#9ec1d2]"
-              : "bg-[#e8f9f0] text-[#14985a] dark:bg-[#103727] dark:text-[#67e8a8]",
-          )}
-          aria-label={isNight ? t.nighttimeHours : t.daytimeHours}
-          title={isNight ? t.nighttimeHours : t.daytimeHours}
-        >
-          {isNight ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
-        </span>
-        {!locked && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6 shrink-0 rounded-full p-0 text-[#7b98aa] dark:text-[#9ec1d2]"
-            onClick={onRemove}
-            aria-label={t.removeCountry}
-          >
-            <X className="h-3.5 w-3.5" />
-          </Button>
-        )}
-      </div>
-
       <span
         className={cn(
-          "hidden h-6 w-6 shrink-0 items-center justify-center rounded-full sm:inline-flex",
+          "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full max-[420px]:h-5 max-[420px]:w-5",
           isNight
             ? "bg-[#eaf1f9] text-[#557287] dark:bg-[#17324a] dark:text-[#9ec1d2]"
             : "bg-[#e8f9f0] text-[#14985a] dark:bg-[#103727] dark:text-[#67e8a8]",
@@ -158,11 +129,11 @@ export function CountryRow({
       </span>
 
       {!locked && (
-        <div className="hidden shrink-0 items-center justify-end gap-1 opacity-100 sm:flex md:opacity-0 md:transition-opacity md:group-hover:opacity-100">
+        <div className="flex shrink-0 items-center justify-end gap-1 max-[360px]:gap-0.5 opacity-100 lg:opacity-0 lg:transition-opacity lg:group-hover:opacity-100">
           <Button
             variant="ghost"
             size="icon"
-            className="h-6 w-6 rounded-full p-0 text-[#7b98aa] dark:text-[#9ec1d2] sm:h-7 sm:w-7"
+            className="h-6 w-6 rounded-full p-0 text-[#7b98aa] max-[420px]:h-5 max-[420px]:w-5 dark:text-[#9ec1d2] sm:h-7 sm:w-7"
             onClick={onRemove}
             aria-label={t.removeCountry}
           >

@@ -29,7 +29,7 @@ export function Header({ locale, onLocaleChange, t }: HeaderProps) {
   }, [locale, theme]);
 
   return (
-    <header className="px-4 pt-5 md:px-10 md:pt-8">
+    <header className="pt-5 md:pt-8">
       <div className="flex flex-col gap-3 rounded-3xl border border-[#d8e5ef] bg-white/78 px-3 py-3 backdrop-blur-sm dark:border-[#32506a] dark:bg-[#0f2438]/78 sm:flex-row sm:items-center sm:justify-between md:px-4">
         <div className="flex min-w-0 items-center gap-2.5 md:gap-4">
           <img

@@ -102,9 +102,9 @@ function Index() {
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-transparent text-foreground">
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto w-full max-w-7xl px-4 md:px-10">
         <Header locale={locale} onLocaleChange={onLocaleChange} t={messages.header} />
-        <main className="px-4 py-6 md:px-10 md:py-10">
+        <main className="py-6 md:py-10">
           <TimeConverter locale={locale} t={messages} />
         </main>
       </div>
