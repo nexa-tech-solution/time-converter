@@ -30,15 +30,15 @@ export function Header({ locale, onLocaleChange, t }: HeaderProps) {
 
   return (
     <header className="px-4 pt-5 md:px-10 md:pt-8">
-      <div className="flex items-center justify-between gap-3 rounded-3xl border border-[#d8e5ef] bg-white/78 px-3 py-3 backdrop-blur-sm dark:border-[#32506a] dark:bg-[#0f2438]/78 md:px-4">
-        <div className="flex min-w-0 items-center gap-3 md:gap-4">
+      <div className="flex flex-col gap-3 rounded-3xl border border-[#d8e5ef] bg-white/78 px-3 py-3 backdrop-blur-sm dark:border-[#32506a] dark:bg-[#0f2438]/78 sm:flex-row sm:items-center sm:justify-between md:px-4">
+        <div className="flex min-w-0 items-center gap-2.5 md:gap-4">
           <img
             src={logoPng}
             alt="Time Converter logo"
-            className="h-11 w-11 shrink-0 rounded-2xl object-cover md:h-10 md:w-10 md:rounded-xl"
+            className="h-9 w-9 shrink-0 rounded-xl object-cover md:h-10 md:w-10"
           />
           <div className="min-w-0">
-            <div className="truncate text-lg font-medium tracking-tight text-[#10324a] dark:text-[#e8f7fb] sm:text-xl">
+            <div className="truncate text-base font-medium tracking-tight text-[#10324a] dark:text-[#e8f7fb] sm:text-lg md:text-xl">
               Time Converter
             </div>
             <div className="hidden border-l border-[#c9dbe6] pl-4 text-sm text-[#668197] dark:border-[#2e4f66] dark:text-[#9ec1d2] md:block">
@@ -46,7 +46,7 @@ export function Header({ locale, onLocaleChange, t }: HeaderProps) {
             </div>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 sm:flex sm:w-auto sm:shrink-0">
           <Select
             value={locale}
             onValueChange={(next) => {
@@ -56,7 +56,7 @@ export function Header({ locale, onLocaleChange, t }: HeaderProps) {
             <SelectTrigger
               aria-label={t.languageLabel}
               title={t.languageLabel}
-              className="h-11 min-w-[8.5rem] rounded-full border-[#d4e3ec] bg-white/90 px-3 text-xs font-medium text-[#10324a] shadow-none hover:bg-[#eff9f8] dark:border-[#2e4f66] dark:bg-[#123347] dark:text-[#d8edf4] sm:min-w-[10rem]"
+              className="h-11 w-full min-w-0 rounded-full border-[#d4e3ec] bg-white/90 px-3 text-xs font-medium text-[#10324a] shadow-none hover:bg-[#eff9f8] dark:border-[#2e4f66] dark:bg-[#123347] dark:text-[#d8edf4] sm:min-w-[10rem]"
             >
               <SelectValue placeholder={t.languageLabel} />
             </SelectTrigger>
